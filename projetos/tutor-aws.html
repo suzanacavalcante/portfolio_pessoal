@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, decisões, linha do tempo e lições aprendidas.">
+    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, fluxo com agentes, Fase 1 (study-api) implementada, decisões e lições aprendidas.">
     <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style-banco.css">
@@ -25,10 +25,13 @@
             <li><a href="#projeto">O projeto</a></li>
             <li><a href="#como-trabalho">Como estou trabalhando</a></li>
             <li><a href="#linha-do-tempo">Linha do tempo</a></li>
+            <li><a href="#fase-1">Fase 1: study-api</a></li>
+            <li><a href="#alem">Além da Fase 1</a></li>
             <li><a href="#decisoes">Decisões</a></li>
             <li><a href="#numeros">Números</a></li>
             <li><a href="#licoes">Lições aprendidas</a></li>
             <li><a href="#proximos">Próximos passos</a></li>
+            <li><a href="#demonstra">O que o projeto demonstra</a></li>
         </ul>
 
         <!-- ========================= O PROJETO ========================= -->
@@ -36,26 +39,34 @@
             <h2>O projeto</h2>
             <p class="lead">O Tutor AWS é um tutor em formato de chat para quem estuda para a certificação <strong>AWS Certified Cloud Practitioner (CLF-C02)</strong>. O aluno conversa com um agente de IA que aplica questões, corrige, explica os erros, agenda revisões espaçadas (método Leitner) e monta simulados no formato da prova real: 65 questões, 90 minutos e nota estimada de 100 a 1000.</p>
 
+            <p>É um projeto de portfólio de <strong>AI Engineer</strong>. O foco não é só "colocar um LLM no meio", e sim mostrar arquitetura de software, documentação, DDD, qualidade e controle de risco em um sistema com IA.</p>
+
             <div class="two-cols">
                 <div class="info-card">
-                    <span class="tag tag-core">Situação</span>
-                    <h4>Fase 0.5 concluída</h4>
-                    <p>Em 26/11/2026, a fase de arquitetura e domínio está concluída e aprovada. Ainda não há código. A próxima etapa é a Fase 1, a <code>study-api</code>.</p>
+                    <span class="tag tag-core">Situação em 04/12/2026</span>
+                    <h4>Fase 1 implementada</h4>
+                    <p>A Fase 0.5 (arquitetura e domínio) está aprovada. A Fase 1, a <code>study-api</code>, está implementada e testada, com o fechamento formal pendente da minha aprovação. A Fase 2, o <code>mcp-server</code>, começou.</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-support">Repositório</span>
                     <h4>tutor-aws</h4>
-                    <p>O código fica em <a href="https://github.com/suzanacavalcante/tutor-aws" target="_blank" rel="noopener">github.com/suzanacavalcante/tutor-aws</a>, que está privado no momento.</p>
+                    <p>O código fica em <a href="https://github.com/suzanacavalcante/tutor-aws" target="_blank" rel="noopener">github.com/suzanacavalcante/tutor-aws</a>.</p>
                 </div>
             </div>
 
             <h3>A regra de ouro</h3>
             <div class="callout">
-                <p><strong>O LLM nunca inventa perguntas, respostas nem correções.</strong> As questões vêm de um banco curado, e a correção, a seleção e a nota são feitas por código determinístico. O modelo de linguagem conversa e explica, mas não decide o que está certo. Essa regra orientou quase todas as decisões de arquitetura.</p>
+                <p><strong>O LLM nunca inventa perguntas, respostas nem correções.</strong> As questões vêm de um banco curado, e a seleção, a correção e a nota são feitas por código determinístico. O modelo conversa e explica, mas não decide o que está certo.</p>
             </div>
+            <p>Essa regra orientou quase todas as decisões do projeto:</p>
+            <ul class="check-list">
+                <li>a correção e o gabarito ficam fora do LLM (ADR-0001 e a RFC "LLM como componente não confiável");</li>
+                <li>as respostas públicas da API nunca contêm o gabarito, e isso é verificado por testes automatizados;</li>
+                <li>os rascunhos de questões gerados por LLM não entram no banco ativo sem revisão humana (ADR-0015).</li>
+            </ul>
 
             <h3>A arquitetura</h3>
-            <p>São quatro serviços, um por contexto do domínio (DDD):</p>
+            <p>São quatro serviços, um por contexto delimitado do domínio (DDD), todos em Clean/Hexagonal:</p>
 
             <div class="diagram">
                 <svg viewBox="0 0 760 230" role="img" aria-label="O frontend conversa com a agent-api, que usa o mcp-server para chamar a study-api, dona das regras, do banco e da correção">
@@ -98,24 +109,46 @@
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Serviço</th><th>Contexto</th><th>Responsabilidade</th></tr>
+                        <tr><th>Contexto</th><th>Serviço</th><th>Responsabilidade</th><th>Estado</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><code>study-api</code></td><td>Estudo</td><td>As regras, o banco de questões e a correção</td></tr>
-                        <tr><td><code>agent-api</code></td><td>Conversa</td><td>O agente LangGraph e as memórias</td></tr>
-                        <tr><td><code>mcp-server</code></td><td>Integração</td><td>As tools MCP entre o agente e a API</td></tr>
-                        <tr><td><code>frontend</code></td><td>Apresentação</td><td>O chat e o painel</td></tr>
+                        <tr><td>Estudo</td><td><code>study-api</code></td><td>As regras, o banco de questões e a correção</td><td><strong>Implementado (Fase 1)</strong></td></tr>
+                        <tr><td>Integração</td><td><code>mcp-server</code></td><td>As tools MCP entre o agente e a API</td><td>Em andamento (Fase 2): o cliente HTTP da Study API foi entregue</td></tr>
+                        <tr><td>Conversa</td><td><code>agent-api</code></td><td>O agente LangGraph, o Redis e o Mem0</td><td>Planejado</td></tr>
+                        <tr><td>Apresentação</td><td><code>frontend</code></td><td>O chat e o painel</td><td>Planejado</td></tr>
                     </tbody>
                 </table>
             </div>
 
-            <p><strong>Stack prevista:</strong> Python, FastAPI, LangGraph, MCP, PostgreSQL com pgvector, Redis, Mem0, Langfuse, Next.js, Docker Compose e Terraform. O LLM roda local com Ollama, e o Bedrock é opcional.</p>
+            <div class="two-cols">
+                <div class="info-card">
+                    <span class="tag tag-core">Stack em uso hoje</span>
+                    <h4>Implementada</h4>
+                    <p>Python 3.12 ou superior, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite nos testes), pytest, ruff, bandit e pip-audit.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Stack planejada</span>
+                    <h4>Próximas fases</h4>
+                    <p>LangGraph, MCP, Redis, Mem0 com pgvector, Langfuse, Next.js e Terraform. O LLM roda local com Ollama, e o Bedrock é opcional.</p>
+                </div>
+            </div>
         </section>
 
         <!-- ========================= COMO TRABALHO ========================= -->
         <section id="como-trabalho">
             <h2>Como estou trabalhando</h2>
-            <p>Comecei pela documentação, antes do código. A Fase 0.5 existe para que as decisões difíceis sejam tomadas no papel, onde mudar é barato.</p>
+
+            <h3>Fase 0.5: pensar antes de codar</h3>
+            <p>Antes de qualquer linha de código, produzi e aprovei a documentação de arquitetura e domínio. A Fase 0.5 existe para que as decisões difíceis sejam tomadas no papel, onde mudar é barato. Ela entregou:</p>
+            <ul class="check-list">
+                <li>os requisitos com IDs rastreáveis;</li>
+                <li>o DDD (contextos, agregados, invariantes, event storming e glossário);</li>
+                <li>o C4 em Mermaid e a comparação de estilos arquiteturais;</li>
+                <li><strong>16 ADRs</strong> e uma RFC;</li>
+                <li>o threat model (OWASP Top 10 e ameaças de LLM, como prompt injection e vazamento de gabarito);</li>
+                <li>o system design (fluxos, falhas, latência, consistência e capacidade) e o plano de nuvem na AWS;</li>
+                <li>o DAS, com a matriz de rastreabilidade entre requisitos, issues e testes.</li>
+            </ul>
 
             <h3>O fluxo com agentes de IA</h3>
             <p>Eu conduzo o desenvolvimento: defino o produto, dito as diretrizes de arquitetura e organizo o fluxo de trabalho. A execução é feita com o Claude Code e agentes especializados, cada um com um papel:</p>
@@ -126,12 +159,31 @@
                     </thead>
                     <tbody>
                         <tr><td><code>docs-architect</code></td><td>Escreve os documentos de arquitetura e domínio</td></tr>
-                        <tr><td><code>tech-lead</code></td><td>Revisa cada PR, verifica executando scripts e pede ajustes até não sobrar nenhum</td></tr>
+                        <tr><td><code>dev-engineer</code></td><td>Implementa cada issue com TDD</td></tr>
+                        <tr><td><code>qa-engineer</code></td><td>Roda a suíte, a aplicação real e cenários de falha, com mutação manual</td></tr>
+                        <tr><td><code>tech-lead</code></td><td>Revisa o código contra os ADRs e os requisitos, verifica executando scripts e publica os achados como comentários inline no PR</td></tr>
                         <tr><td><code>tech-writer</code></td><td>Aplica os ajustes e mantém o README, o ROADMAP e as issues em dia</td></tr>
                         <tr><td><strong>Eu</strong></td><td>Desenvolvo o produto: defino a visão, o escopo e as regras de negócio. Dito as diretrizes de arquitetura que os agentes seguem. Organizo o fluxo de desenvolvimento, com as fases, os papéis dos agentes e as regras de revisão. Respondo as dúvidas de produto, aprovo ou reprovo cada decisão e faço todo merge</td></tr>
                     </tbody>
                 </table>
             </div>
+
+            <h4>O fluxo por issue e PR</h4>
+            <p>Cada issue vira um PR e passa por um fluxo fixo, com o merge sempre feito por mim:</p>
+            <ol>
+                <li>O <code>dev-engineer</code> implementa com TDD.</li>
+                <li>O QA e o tech lead revisam <strong>em paralelo</strong>: o QA roda a suíte, a aplicação real e os cenários de falha, e o tech lead revisa o código e publica os achados no PR.</li>
+                <li>Os acertos são aplicados e revalidados até a aprovação.</li>
+                <li>Eu faço o merge.</li>
+            </ol>
+
+            <h4>O que o fluxo pegou antes do merge</h4>
+            <ul>
+                <li>Uma CLI que quebrava em todo uso real, porque nenhum teste passava pelo ponto de entrada.</li>
+                <li>Um SSRF por redirecionamento, em uma ferramenta que baixa páginas.</li>
+                <li>Quase-duplicatas entre questões do banco.</li>
+                <li>Um caminho de URL que, com <code>..</code>, fazia o cliente HTTP consultar outra rota.</li>
+            </ul>
 
             <h4>As regras do fluxo</h4>
             <ul class="check-list">
@@ -140,7 +192,7 @@
                 <li>O merge é sempre meu.</li>
             </ul>
 
-            <h3>Verificação</h3>
+            <h3>Verificação da documentação</h3>
             <p>Todo PR de documentação passa por checagens automáticas:</p>
             <ul class="check-list">
                 <li>links e âncoras;</li>
@@ -204,6 +256,121 @@
                     </tbody>
                 </table>
             </div>
+
+            <h3>Depois de 26/11/2026: Fase 1 e início da Fase 2</h3>
+            <p>O diário que usei para esta atualização não traz os números de PR nem as datas desta etapa, então listo as entregas sem eles:</p>
+            <ul>
+                <li><strong>A <code>study-api</code> implementada e testada</strong> (Fase 1), com o fechamento formal pendente da minha aprovação. Os detalhes estão na <a href="#fase-1">seção da Fase 1</a>.</li>
+                <li><strong>O cliente HTTP da Study API,</strong> primeira entrega do <code>mcp-server</code> (Fase 2).</li>
+                <li><strong>A ferramenta de rascunhos de questões,</strong> isolada da API.</li>
+            </ul>
+        </section>
+
+        <!-- ========================= FASE 1 ========================= -->
+        <section id="fase-1">
+            <h2>Fase 1: study-api</h2>
+            <p class="lead">O serviço de estudo está implementado e testado. Ele tem 12 rotas, as regras de negócio em funções puras, um banco de 130 questões originais e 556 testes.</p>
+
+            <div class="card-grid">
+                <div class="info-card">
+                    <span class="tag tag-core">API</span>
+                    <h4>12 rotas</h4>
+                    <p>Usuários, tópicos, estudo avulso, revisão espaçada (Leitner), simulados (criar e submeter) e progresso.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Regras</span>
+                    <h4>Funções puras, sem I/O</h4>
+                    <p>Em <code>rules.py</code>: a seleção de questões, o Leitner, a composição do simulado, a correção, a nota estimada e a prontidão.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Banco</span>
+                    <h4>130 questões originais</h4>
+                    <p>Cada uma com explicação, justificativa das alternativas erradas e fonte oficial da AWS.</p>
+                </div>
+            </div>
+
+            <h3>As regras puras</h3>
+            <ul>
+                <li>A <strong>composição do simulado</strong> usa o método do maior resto, com 50 questões pontuadas e 15 não pontuadas.</li>
+                <li>A <strong>correção</strong> inclui as questões de múltipla escolha.</li>
+                <li>A <strong>nota estimada</strong> e a <strong>prontidão</strong> saem do código, e não do LLM.</li>
+            </ul>
+
+            <h3>O banco de questões</h3>
+            <p>São 130 questões, distribuídas pelos domínios do exame, seguindo os pesos dele:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Domínio do exame</th><th>Peso no exame</th><th>Questões</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Conceitos de nuvem</td><td>24%</td><td>32</td></tr>
+                        <tr><td>Segurança e conformidade</td><td>30%</td><td>38</td></tr>
+                        <tr><td>Tecnologia e serviços de nuvem</td><td>34%</td><td>44</td></tr>
+                        <tr><td>Cobrança, preços e suporte</td><td>12%</td><td>16</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>O diário traz só os números (32, 38, 44 e 16). Os nomes e os pesos são os do guia oficial do exame CLF-C02, e a associação com o banco é pela proporção: 32, 38, 44 e 16 de 130 batem com 24%, 30%, 34% e 12%. O carregador do banco é <strong>idempotente</strong>, <strong>recusa mudança de gabarito</strong> e <strong>bloqueia rascunhos</strong>. Há também um relatório do banco (uma CLI somente leitura), que mostra o uso de cada questão e sinaliza as que quase todos erram ou acertam, sem expor dados de alunos.</p>
+
+            <h3>Consistência e concorrência</h3>
+            <p>O <a href="https://github.com/suzanacavalcante/tutor-aws/blob/main/docs/adr/0016-consistencia-e-concorrencia-na-study-api.md" target="_blank" rel="noopener">ADR-0016</a> define:</p>
+            <ul class="check-list">
+                <li>uma <strong>unidade de trabalho</strong>;</li>
+                <li>o <strong>retry com 409 padronizado</strong>;</li>
+                <li>um <strong>índice único parcial</strong>, para impedir dois simulados completos em andamento ao mesmo tempo;</li>
+                <li>a leitura de progresso em <strong>snapshot <code>REPEATABLE READ</code></strong>, somente leitura.</li>
+            </ul>
+
+            <h3>Qualidade</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Medida</th><th>Resultado</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Testes</td><td><strong>556</strong> no SQLite (566 com o PostgreSQL)</td></tr>
+                        <tr><td>Cobertura de ramos</td><td><strong>97%</strong></td></tr>
+                        <tr><td>Análise estática e dependências</td><td>ruff, bandit e pip-audit limpos</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h4>A arquitetura verificada por teste</h4>
+            <ul class="check-list">
+                <li>O domínio não importa o FastAPI nem o SQLAlchemy (checado por análise do código-fonte).</li>
+                <li>Os schemas públicos nunca contêm <code>correct_keys</code>.</li>
+                <li>Uma varredura do JSON bruto das respostas procura vazamento de gabarito.</li>
+            </ul>
+
+            <h3>O que ainda falta na Fase 1</h3>
+            <div class="callout">
+                <p><strong>Sendo honesta sobre o estado:</strong></p>
+                <ul>
+                    <li>A <strong>revisão factual humana das 130 questões</strong> ainda é minha e está pendente. Por isso o requisito do banco de questões consta como "parcial".</li>
+                    <li>A <strong>aprovação formal do fechamento da fase</strong>.</li>
+                    <li>Não há <strong>migrações de banco</strong>: o schema é criado por <code>create_all</code>, o que está registrado como dívida técnica.</li>
+                    <li>A minha <strong>conferência do ADR-0016</strong>, que está aceito, mas ainda não foi relido por mim.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ========================= ALÉM DA FASE 1 ========================= -->
+        <section id="alem">
+            <h2>Além da Fase 1</h2>
+
+            <div class="two-cols">
+                <div class="info-card">
+                    <span class="tag tag-core">Fase 2</span>
+                    <h4>mcp-server, em andamento</h4>
+                    <p>O cliente HTTP da Study API já está entregue, com timeout, retry só onde é seguro (leituras e a seleção de questões), limite de tamanho de resposta, <code>X-Request-ID</code> e tradução de erros em mensagens legíveis, que nunca vazam URL interna nem traceback.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Ferramenta</span>
+                    <h4>Rascunhos de questões</h4>
+                    <p>A <code>tools/question-drafts</code> gera rascunhos com um LLM local, revisa com um segundo modelo (que só aponta suspeitas e nunca aprova) e confere se as fontes citadas existem. É isolada da API e protegida contra SSRF, injeção de prompt e escrita acidental no banco.</p>
+                </div>
+            </div>
         </section>
 
         <!-- ========================= DECISÕES ========================= -->
@@ -238,9 +405,10 @@
                         <tr><th>Decisão</th><th>O que significa</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>O gabarito nunca vaza</strong></td><td>Os campos de gabarito e explicação não saem da API antes da resposta do aluno. Há testes de "varredura" planejados para garantir isso</td></tr>
+                        <tr><td><strong>O gabarito nunca vaza</strong></td><td>Os campos de gabarito e explicação não saem da API antes da resposta do aluno. Na Fase 1, isso virou testes: os schemas públicos nunca contêm <code>correct_keys</code>, e uma varredura do JSON bruto procura vazamento</td></tr>
                         <tr><td><strong>Fidelidade à prova real</strong></td><td>O simulado completo tem 65 questões, 90 minutos de limite duro, envio automático no fim do prazo, nota estimada de 100 a 1000 e aprovação a partir de 700. Tudo conferido no guia oficial da AWS</td></tr>
-                        <tr><td><strong>Banco de questões finito, mas honesto</strong></td><td>Quando o aluno revê questões que já conhece, o resultado avisa que a nota é menos confiável. O banco cresce com rascunhos gerados por LLM, sempre com revisão humana</td></tr>
+                        <tr><td><strong>Banco de questões finito, mas honesto</strong></td><td>Quando o aluno revê questões que já conhece, o resultado avisa que a nota é menos confiável. O banco cresce com rascunhos gerados por LLM, sempre com revisão humana (ADR-0015)</td></tr>
+                        <tr><td><strong>Consistência e concorrência</strong></td><td>Unidade de trabalho, retry com 409 padronizado, índice único parcial para o simulado em andamento e leitura de progresso em snapshot (ADR-0016)</td></tr>
                         <tr><td><strong>Custo sob controle</strong></td><td>O LLM roda local (Ollama) por padrão. A infraestrutura na AWS está descrita em Terraform, mas só é aplicada de forma pontual, com alerta de orçamento</td></tr>
                     </tbody>
                 </table>
@@ -250,6 +418,8 @@
         <!-- ========================= NÚMEROS ========================= -->
         <section id="numeros">
             <h2>Números até aqui</h2>
+
+            <h3>Documentação (Fase 0.5)</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -259,11 +429,25 @@
                         <tr><td>PRs mergeados na Fase 0.5</td><td>18</td></tr>
                         <tr><td>Requisitos (RF, RNF, RN e RC)</td><td>86</td></tr>
                         <tr><td>Invariantes de domínio</td><td>75</td></tr>
-                        <tr><td>ADRs</td><td>15, todos aceitos</td></tr>
+                        <tr><td>ADRs</td><td>16</td></tr>
                         <tr><td>RFCs</td><td>1, aceita</td></tr>
                         <tr><td>Dúvidas registradas e decididas</td><td>65</td></tr>
                         <tr><td>Ameaças no threat model</td><td>36</td></tr>
-                        <tr><td>Linhas de código</td><td>0, por enquanto</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Código (Fase 1, study-api)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Item</th><th>Quantidade</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Rotas da API</td><td>12</td></tr>
+                        <tr><td>Questões originais no banco</td><td>130</td></tr>
+                        <tr><td>Testes</td><td>556 no SQLite, 566 com o PostgreSQL</td></tr>
+                        <tr><td>Cobertura de ramos</td><td>97%</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -278,6 +462,7 @@
                 <li><strong>Delegar não é abdicar.</strong> Deleguei decisões técnicas ao <code>tech-lead</code>, mas cada uma voltou para mim num relatório, para aprovar ou reprovar.</li>
                 <li><strong>Tokens custam.</strong> Rodadas longas de revisão gastam muito. Passei a juntar entregas pequenas no mesmo PR e a pedir só correções de conteúdo, sem ajustes cosméticos.</li>
                 <li><strong>Uma pergunta de produto pode mudar a arquitetura.</strong> "O que acontece quando o aluno já viu todas as questões?" virou um ADR novo (rascunhos por LLM com revisão humana), cinco requisitos e três issues de implementação.</li>
+                <li><strong>A revisão independente pega o que o autor não vê.</strong> Com o QA e o tech lead revisando em paralelo, o fluxo achou problemas reais antes do merge: uma CLI que quebrava em todo uso real, um SSRF por redirecionamento e um caminho de URL com <code>..</code>.</li>
             </ol>
         </section>
 
@@ -287,17 +472,45 @@
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Etapa</th><th>O que entra</th><th>Situação</th></tr>
+                        <tr><th>Etapa</th><th>O que entra</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Fase 1, <code>study-api</code></strong></td><td>O modelo de dados, o Leitner, o simulado e o banco de questões (o lote 1, com pelo menos 65 questões)</td><td>A fazer</td></tr>
-                        <tr><td>Grafo de conhecimento</td><td>Configurar os agentes para consultarem o grafo antes de ler documentos, para gastar menos tokens</td><td>A fazer</td></tr>
-                        <tr><td><strong>Fase 2, <code>mcp-server</code></strong></td><td>As 10 tools MCP, que serão 11 com o reporte de questão</td><td>A fazer</td></tr>
-                        <tr><td><strong>Fase 3, <code>agent-api</code></strong></td><td>O agente LangGraph, com memória curta e longa</td><td>A fazer</td></tr>
+                        <tr><td><strong>Fechar a Fase 1</strong></td><td>A revisão factual do banco de questões e a aprovação formal</td></tr>
+                        <tr><td><strong>Fase 2, <code>mcp-server</code></strong></td><td>As tools MCP sobre o cliente HTTP</td></tr>
+                        <tr><td><strong>Fase 3, <code>agent-api</code></strong></td><td>O agente LangGraph, com memória curta (Redis) e longa (Mem0), as guardas de ação em código e a observabilidade com o Langfuse</td></tr>
+                        <tr><td><strong>Fase 4</strong></td><td>A avaliação ponta a ponta, com BDD</td></tr>
+                        <tr><td><strong>Depois</strong></td><td>O frontend e o Terraform da nuvem</td></tr>
                     </tbody>
                 </table>
             </div>
             <p>Este diário será atualizado a cada fase concluída.</p>
+        </section>
+
+        <!-- ========================= DEMONSTRA ========================= -->
+        <section id="demonstra">
+            <h2>O que este projeto demonstra</h2>
+            <div class="card-grid">
+                <div class="info-card">
+                    <span class="tag tag-core">Risco</span>
+                    <h4>Controle de risco em sistemas com LLM</h4>
+                    <p>A decisão de ter a fonte da verdade fora do modelo, com testes que travam o vazamento.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Arquitetura</span>
+                    <h4>Documentada e rastreável</h4>
+                    <p>16 ADRs, DDD, C4, threat model e matriz de rastreabilidade.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Qualidade</span>
+                    <h4>Engenharia de qualidade</h4>
+                    <p>TDD, fitness functions de arquitetura, cobertura de ramos, análise estática, mutação manual e revisão em camadas.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-core">Agentes</span>
+                    <h4>Governança no trabalho com IA</h4>
+                    <p>Papéis definidos, revisão independente e a decisão final humana.</p>
+                </div>
+            </div>
         </section>
     </main>
 </body>
