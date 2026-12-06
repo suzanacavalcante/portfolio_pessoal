@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, fluxo com agentes, Fase 1 (study-api) implementada, decisões e lições aprendidas.">
+    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, fluxo com agentes, Fase 1 (study-api) e Fase 2 (mcp-server) implementadas, decisões e lições aprendidas.">
     <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style-banco.css">
@@ -26,7 +26,8 @@
             <li><a href="#como-trabalho">Como estou trabalhando</a></li>
             <li><a href="#linha-do-tempo">Linha do tempo</a></li>
             <li><a href="#fase-1">Fase 1: study-api</a></li>
-            <li><a href="#alem">Além da Fase 1</a></li>
+            <li><a href="#fase-2">Fase 2: mcp-server</a></li>
+            <li><a href="#alem">Ferramenta de rascunhos</a></li>
             <li><a href="#decisoes">Decisões</a></li>
             <li><a href="#numeros">Números</a></li>
             <li><a href="#licoes">Lições aprendidas</a></li>
@@ -43,9 +44,9 @@
 
             <div class="two-cols">
                 <div class="info-card">
-                    <span class="tag tag-core">Situação em 04/12/2026</span>
-                    <h4>Fase 1 implementada</h4>
-                    <p>A Fase 0.5 (arquitetura e domínio) está aprovada. A Fase 1, a <code>study-api</code>, está implementada e testada, com o fechamento formal pendente da minha aprovação. A Fase 2, o <code>mcp-server</code>, começou.</p>
+                    <span class="tag tag-core">Situação em 05/12/2026</span>
+                    <h4>Fases 1 e 2 implementadas</h4>
+                    <p>A Fase 0.5 (arquitetura e domínio) está aprovada. A Fase 1, a <code>study-api</code>, e a Fase 2, o <code>mcp-server</code>, estão implementadas e testadas, e a Fase 2 está com todos os PRs mergeados. O fechamento formal das duas, e a aprovação do ADR-0017, dependem de mim. A próxima é a Fase 3, a <code>agent-api</code>.</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-support">Repositório</span>
@@ -113,7 +114,7 @@
                     </thead>
                     <tbody>
                         <tr><td>Estudo</td><td><code>study-api</code></td><td>As regras, o banco de questões e a correção</td><td><strong>Implementado (Fase 1)</strong></td></tr>
-                        <tr><td>Integração</td><td><code>mcp-server</code></td><td>As tools MCP entre o agente e a API</td><td>Em andamento (Fase 2): o cliente HTTP da Study API foi entregue</td></tr>
+                        <tr><td>Integração</td><td><code>mcp-server</code></td><td>As tools MCP entre o agente e a API (a camada anticorrupção)</td><td><strong>Implementado (Fase 2)</strong>, com 11 tools</td></tr>
                         <tr><td>Conversa</td><td><code>agent-api</code></td><td>O agente LangGraph, o Redis e o Mem0</td><td>Planejado</td></tr>
                         <tr><td>Apresentação</td><td><code>frontend</code></td><td>O chat e o painel</td><td>Planejado</td></tr>
                     </tbody>
@@ -124,12 +125,12 @@
                 <div class="info-card">
                     <span class="tag tag-core">Stack em uso hoje</span>
                     <h4>Implementada</h4>
-                    <p>Python 3.12 ou superior, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite nos testes), pytest, ruff, bandit e pip-audit.</p>
+                    <p>Python 3.12 ou superior, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite nos testes), FastMCP (protocolo MCP), pytest, ruff, bandit e pip-audit.</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-generic">Stack planejada</span>
                     <h4>Próximas fases</h4>
-                    <p>LangGraph, MCP, Redis, Mem0 com pgvector, Langfuse, Next.js e Terraform. O LLM roda local com Ollama, e o Bedrock é opcional.</p>
+                    <p>LangGraph, Redis, Mem0 com pgvector, Langfuse, Next.js e Terraform. O LLM roda local com Ollama, e o Bedrock é opcional.</p>
                 </div>
             </div>
         </section>
@@ -184,6 +185,12 @@
                 <li>Quase-duplicatas entre questões do banco.</li>
                 <li>Um caminho de URL que, com <code>..</code>, fazia o cliente HTTP consultar outra rota.</li>
             </ul>
+
+            <h4>Como o tech lead verifica</h4>
+            <p>O tech lead verifica o que afirma <strong>executando</strong>: uma cópia limpa da branch, um venv próprio, a suíte, o lint, a segurança e a <strong>mutação manual</strong>, que consiste em quebrar o código de propósito para ver se algum teste percebe. Os achados viram comentários inline no PR, e cada rodada é revalidada até a aprovação. Os achados mais úteis da Fase 2 estão na <a href="#fase-2">seção dela</a>.</p>
+
+            <h4>Trabalho em paralelo</h4>
+            <p>Para que os agentes de código e de documentação trabalhem ao mesmo tempo sem se atropelar, cada um recebe um <strong>git worktree</strong> próprio, e eu só junto os resultados no final.</p>
 
             <h4>As regras do fluxo</h4>
             <ul class="check-list">
@@ -257,13 +264,23 @@
                 </table>
             </div>
 
-            <h3>Depois de 26/11/2026: Fase 1 e início da Fase 2</h3>
-            <p>O diário que usei para esta atualização não traz os números de PR nem as datas desta etapa, então listo as entregas sem eles:</p>
-            <ul>
-                <li><strong>A <code>study-api</code> implementada e testada</strong> (Fase 1), com o fechamento formal pendente da minha aprovação. Os detalhes estão na <a href="#fase-1">seção da Fase 1</a>.</li>
-                <li><strong>O cliente HTTP da Study API,</strong> primeira entrega do <code>mcp-server</code> (Fase 2).</li>
-                <li><strong>A ferramenta de rascunhos de questões,</strong> isolada da API.</li>
-            </ul>
+            <h3>Depois de 26/11/2026: Fases 1 e 2</h3>
+            <p>Estas fases foram registradas em 04/12/2026 (a Fase 1) e 05/12/2026 (a Fase 2). Listo as entregas sem datas individuais:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Fase</th><th>Entrega</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Fase 1</strong></td><td>A <code>study-api</code> implementada e testada, com o fechamento formal pendente da minha aprovação. Os detalhes estão na <a href="#fase-1">seção da Fase 1</a></td></tr>
+                        <tr><td><strong>Fase 2, issue #26</strong></td><td>O cliente HTTP resiliente da <code>study-api</code></td></tr>
+                        <tr><td><strong>Fase 2, issue #27</strong></td><td>O servidor FastMCP, com as 10 tools oficiais</td></tr>
+                        <tr><td><strong>Fase 2, issue #28</strong></td><td>A defesa em profundidade anti-vazamento, a matriz de testes de contrato, o teste de camadas, o Dockerfile e a documentação</td></tr>
+                        <tr><td><strong>Fase 2, issue #86</strong></td><td>O reporte de questão (RF-35): uma rota nova na <code>study-api</code>, a 11ª tool e o ADR-0017</td></tr>
+                        <tr><td>Fora das fases</td><td>A ferramenta de rascunhos de questões, isolada da API</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <!-- ========================= FASE 1 ========================= -->
@@ -329,7 +346,7 @@
                         <tr><th>Medida</th><th>Resultado</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>Testes</td><td><strong>556</strong> no SQLite (566 com o PostgreSQL)</td></tr>
+                        <tr><td>Testes</td><td><strong>556</strong> no SQLite (566 com o PostgreSQL). Ao fim da Fase 2, com a rota de reporte, são 561 (mais 10 de PostgreSQL)</td></tr>
                         <tr><td>Cobertura de ramos</td><td><strong>97%</strong></td></tr>
                         <tr><td>Análise estática e dependências</td><td>ruff, bandit e pip-audit limpos</td></tr>
                     </tbody>
@@ -355,21 +372,100 @@
             </div>
         </section>
 
-        <!-- ========================= ALÉM DA FASE 1 ========================= -->
-        <section id="alem">
-            <h2>Além da Fase 1</h2>
+        <!-- ========================= FASE 2 ========================= -->
+        <section id="fase-2">
+            <h2>Fase 2: mcp-server</h2>
+            <p class="lead">O <code>mcp-server</code> é a <strong>camada anticorrupção</strong> entre o agente de IA (que vem na Fase 3) e a <code>study-api</code>. Ele expõe as operações do tutor como <em>tools</em> do protocolo MCP, para que o LLM peça "me dê a próxima questão" ou "registre esta resposta" sem nunca falar direto com o banco nem conhecer a API por dentro.</p>
 
-            <div class="two-cols">
-                <div class="info-card">
-                    <span class="tag tag-core">Fase 2</span>
-                    <h4>mcp-server, em andamento</h4>
-                    <p>O cliente HTTP da Study API já está entregue, com timeout, retry só onde é seguro (leituras e a seleção de questões), limite de tamanho de resposta, <code>X-Request-ID</code> e tradução de erros em mensagens legíveis, que nunca vazam URL interna nem traceback.</p>
-                </div>
-                <div class="info-card">
-                    <span class="tag tag-generic">Ferramenta</span>
-                    <h4>Rascunhos de questões</h4>
-                    <p>A <code>tools/question-drafts</code> gera rascunhos com um LLM local, revisa com um segundo modelo (que só aponta suspeitas e nunca aprova) e confere se as fontes citadas existem. É isolada da API e protegida contra SSRF, injeção de prompt e escrita acidental no banco.</p>
-                </div>
+            <div class="callout">
+                <p><strong>Mais do que um tradutor:</strong> a regra de ouro continua valendo, e o <code>mcp-server</code> também é uma barreira. Se a <code>study-api</code> devolvesse um gabarito por engano, a camada do MCP ainda o removeria antes de chegar ao modelo.</p>
+            </div>
+
+            <h3>O que foi entregue</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Issue</th><th>Entrega</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>#26</td><td>O <strong>cliente HTTP resiliente</strong> da <code>study-api</code>: timeout, retry só onde é seguro (leituras e a seleção de questões), limite de tamanho de resposta, <code>X-Request-ID</code> e tradução de erros sem vazar URL interna nem traceback</td></tr>
+                        <tr><td>#27</td><td>O <strong>servidor FastMCP</strong> (<code>streamable-http</code> em <code>/mcp</code>, e <code>/health</code>), com as <strong>10 tools oficiais</strong>, as descrições escritas para o LLM e a validação local dos argumentos</td></tr>
+                        <tr><td>#28</td><td>A <strong>defesa em profundidade anti-vazamento</strong>, a matriz de testes de contrato, o teste de camadas por análise do código-fonte (<code>ast</code>), o Dockerfile e a documentação</td></tr>
+                        <tr><td>#86</td><td>O <strong>reporte de questão</strong> (RF-35): uma rota nova na <code>study-api</code>, a <strong>11ª tool</strong> <code>report_question</code> e o ADR-0017</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>As decisões de design que valem destaque</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Decisão</th><th>O que significa</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>A descrição da tool é parte do contrato de segurança</strong></td><td>Cada descrição diz ao LLM o que fazer e o que nunca fazer, por exemplo "Use SEMPRE a questão devolvida por <code>next_questions</code>, NUNCA invente uma". A do simulado orienta a explicar um 409 (banco pequeno demais) sem inventar questões, e trata a nota do simulado completo como estimativa</td></tr>
+                        <tr><td><strong>Erros como dados, não como exceções</strong></td><td>Uma falha de validação volta como <code>{"ok": false, "error": "validation_error", "status": 422}</code> e <strong>nem chama a <code>study-api</code></strong>. O LLM recebe uma mensagem legível, em vez de um stack trace</td></tr>
+                        <tr><td><strong>Anti-vazamento em duas camadas</strong></td><td>A <code>study-api</code> já nunca devolve o gabarito antes da correção. Mesmo assim, o <code>mcp-server</code> tem um filtro puro e recursivo (<code>anti_leak.py</code>) que remove <code>correct_keys</code>, <code>explanation</code>, <code>why_wrong</code> e <code>scored</code> das respostas anteriores à correção. Nas respostas de correção, o gabarito é preservado de propósito, e há teste para isso também</td></tr>
+                        <tr><td><strong>Escrita não repete</strong></td><td>O reporte de questão é uma escrita, então a tool não faz retry. Repetir poderia duplicar o registro</td></tr>
+                        <tr><td><strong>Reporte sem texto livre</strong></td><td>O aluno escolhe uma categoria fechada (<code>wrong_key</code>, <code>ambiguous</code>, <code>outdated_source</code> ou <code>other</code>). Isso evita injeção de prompt e dados pessoais no relatório do banco de questões, que conta os reportes por questão e categoria, sem nome de aluno</td></tr>
+                        <tr><td><strong>A 11ª tool exigiu revisar uma decisão antiga</strong></td><td>O ADR-0017 revê a guarda A1 do ADR-0013 para admitir essa tool, sem editar o ADR anterior, e a defasagem ficou registrada no <code>docs/README.md</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Qualidade ao final da fase</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th></th><th><code>mcp-server</code></th><th><code>study-api</code></th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Testes</td><td><strong>205</strong></td><td><strong>561</strong> (mais 10 de PostgreSQL, pulados sem o banco)</td></tr>
+                        <tr><td>Cobertura</td><td><strong>96%</strong></td><td><strong>98%</strong></td></tr>
+                        <tr><td>Análise estática</td><td>ruff e bandit limpos</td><td>ruff e bandit limpos</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <ul class="check-list">
+                <li><strong>A matriz de contrato:</strong> as 11 tools são testadas em sucesso, 404, 409, 422, 500 e API fora do ar, e os detalhes internos (traceback e URL) são injetados e conferidos como ausentes da resposta.</li>
+                <li><strong>A fitness function de arquitetura:</strong> um teste lê o código-fonte com <code>ast</code> e garante que o <code>domain</code> só usa a biblioteca padrão, que o <code>application</code> não importa <code>httpx</code> nem <code>mcp</code>, e assim por diante.</li>
+                <li><strong>O teste ao vivo:</strong> o servidor real foi subido com a <code>study-api</code> fora do ar, e o <code>/health</code> devolveu 503 <code>degraded</code>, como esperado.</li>
+            </ul>
+
+            <h3>O que a revisão pegou antes do merge</h3>
+            <p>Os achados mais úteis da fase foram todos encontrados por <strong>execução ou mutação</strong>, e não por leitura:</p>
+            <ol>
+                <li><strong>Um teste tautológico (PR #111).</strong> O teste anti-vazamento comparava a resposta com a constante <code>FORBIDDEN_PRE_ANSWER_FIELDS</code>, importada do próprio código de produção. O tech lead removeu <code>correct_keys</code> dessa constante, e os 187 testes continuaram passando, porque o filtro e o teste usavam o mesmo conjunto. A correção foi usar o conjunto literal no teste. Depois dela, a mesma mutação derruba 5 casos.</li>
+                <li><strong>A documentação prometendo mais do que foi feito (PR #111).</strong> O <code>das.md</code> marcava o RF-14 como <code>verificado</code> e a fase como <code>concluída</code>, mas ninguém tinha rodado o <code>docker build</code> nem a integração real. Os documentos passaram a dizer "concluída com ressalvas" e a listar o que ficou pendente.</li>
+                <li><strong>As variáveis de ambiente erradas na documentação (PR #110).</strong> O LLD citava <code>MCP_SERVER_HOST</code> e <code>MCP_SERVER_PORT</code>, que não existem. O tech lead testou <code>MCP_SERVER_PORT=9999</code>, e a porta continuou 8002. As variáveis reais são <code>HOST</code> e <code>PORT</code>. O mesmo erro reapareceu no README de outra branch e foi corrigido lá também.</li>
+                <li><strong>Um teste que não provava a regra (PR #112).</strong> A regra "questão de um simulado em andamento não pode ser reportada" não era exercitada: a questão de um simulado recém-criado nunca tinha sido servida e caía em outro 422 genérico. Com a checagem desligada, os 28 testes seguiam passando.</li>
+                <li><strong>Uma duplicidade em corrida virando erro 500 (PR #112).</strong> No SQLite, a detecção de violação de índice único estava fixa para a tabela de simulados. Sem a checagem prévia, dois reportes simultâneos geravam um erro interno em vez de um 409. A correção veio com um teste direto no repositório, e o mesmo teste passou a proteger a <code>UniqueConstraint</code>, que não tinha cobertura nenhuma.</li>
+            </ol>
+
+            <h3>Coordenação de várias frentes</h3>
+            <p>Os PRs #110, #111 e #112 foram empilhados e mexiam nos mesmos documentos, então apareceram <strong>conflitos de merge</strong> no <code>das.md</code> e no LLD do <code>mcp-server</code>. Para resolvê-los sem perder o que cada PR tinha corrigido, o merge da <code>main</code> foi conferido linha a linha, mantendo as ressalvas da #28, os nomes corretos das variáveis e o contrato da 11ª tool, e atualizando as contagens de testes. Os agentes de código e de documentação trabalharam em paralelo, cada um em um <em>git worktree</em> próprio.</p>
+
+            <h3>O que ainda falta na Fase 2</h3>
+            <div class="callout">
+                <p><strong>Sendo honesta sobre o estado:</strong></p>
+                <ul>
+                    <li><strong><code>docker build</code> e <code>docker run</code></strong> nunca foram executados, porque a máquina de desenvolvimento não tem Docker. O Dockerfile existe (usuário não-root, imagem e <code>uvicorn</code> fixados), mas não foi provado. Fica para a Fase 6, junto com o Compose.</li>
+                    <li><strong>A integração real com a <code>study-api</code>.</strong> Os testes usam a API simulada. O encontro dos dois serviços de verdade também fica para a Fase 6.</li>
+                    <li><strong>O ADR-0017 está "proposto".</strong> A implementação já existe, mas a aprovação da exceção à regra de tools de escrita é minha.</li>
+                    <li><strong>Os testes de reporte contra o PostgreSQL.</strong> Os 10 testes de PostgreSQL seguem pulados localmente, e o 409 em corrida no PostgreSQL só foi inferido.</li>
+                    <li><strong>O contrato com a <code>agent-api</code>.</strong> Uma validação de argumento volta como sucesso do protocolo, com <code>ok: false</code> dentro do corpo. A Fase 3 precisa tratar isso.</li>
+                    <li><strong>O banco de questões.</strong> A revisão factual humana das 130 questões, herdada da Fase 1, continua pendente.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ========================= FERRAMENTA DE RASCUNHOS ========================= -->
+        <section id="alem">
+            <h2>Ferramenta de apoio: rascunhos de questões</h2>
+            <div class="info-card">
+                <span class="tag tag-generic">Ferramenta</span>
+                <h4>question-drafts</h4>
+                <p>A <code>tools/question-drafts</code> gera rascunhos com um LLM local, revisa com um segundo modelo (que só aponta suspeitas e nunca aprova) e confere se as fontes citadas existem. É isolada da API e protegida contra SSRF, injeção de prompt e escrita acidental no banco. Os rascunhos não entram no banco ativo sem a revisão humana (ADR-0015).</p>
             </div>
         </section>
 
@@ -408,6 +504,8 @@
                         <tr><td><strong>O gabarito nunca vaza</strong></td><td>Os campos de gabarito e explicação não saem da API antes da resposta do aluno. Na Fase 1, isso virou testes: os schemas públicos nunca contêm <code>correct_keys</code>, e uma varredura do JSON bruto procura vazamento</td></tr>
                         <tr><td><strong>Fidelidade à prova real</strong></td><td>O simulado completo tem 65 questões, 90 minutos de limite duro, envio automático no fim do prazo, nota estimada de 100 a 1000 e aprovação a partir de 700. Tudo conferido no guia oficial da AWS</td></tr>
                         <tr><td><strong>Banco de questões finito, mas honesto</strong></td><td>Quando o aluno revê questões que já conhece, o resultado avisa que a nota é menos confiável. O banco cresce com rascunhos gerados por LLM, sempre com revisão humana (ADR-0015)</td></tr>
+                        <tr><td><strong>Defesa em profundidade contra vazamento</strong></td><td>O gabarito é protegido na origem (a <code>study-api</code>) e de novo na fronteira (o filtro do <code>mcp-server</code>), com testes que quebram se qualquer uma das camadas falhar. Os detalhes estão na <a href="#fase-2">Fase 2</a></td></tr>
+                        <tr><td><strong>Reporte de questão sem texto livre</strong></td><td>O aluno escolhe uma categoria fechada, o que evita injeção de prompt e dados pessoais no relatório do banco. A 11ª tool revisou a guarda A1, por meio do ADR-0017 (ainda "proposto")</td></tr>
                         <tr><td><strong>Consistência e concorrência</strong></td><td>Unidade de trabalho, retry com 409 padronizado, índice único parcial para o simulado em andamento e leitura de progresso em snapshot (ADR-0016)</td></tr>
                         <tr><td><strong>Custo sob controle</strong></td><td>O LLM roda local (Ollama) por padrão. A infraestrutura na AWS está descrita em Terraform, mas só é aplicada de forma pontual, com alerta de orçamento</td></tr>
                     </tbody>
@@ -437,17 +535,17 @@
                 </table>
             </div>
 
-            <h3>Código (Fase 1, study-api)</h3>
+            <h3>Código (ao fim da Fase 2)</h3>
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Item</th><th>Quantidade</th></tr>
+                        <tr><th>Item</th><th><code>study-api</code></th><th><code>mcp-server</code></th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>Rotas da API</td><td>12</td></tr>
-                        <tr><td>Questões originais no banco</td><td>130</td></tr>
-                        <tr><td>Testes</td><td>556 no SQLite, 566 com o PostgreSQL</td></tr>
-                        <tr><td>Cobertura de ramos</td><td>97%</td></tr>
+                        <tr><td>Rotas e tools</td><td>12 rotas na Fase 1, mais a rota de reporte de questão</td><td>11 tools</td></tr>
+                        <tr><td>Questões originais no banco</td><td>130</td><td>-</td></tr>
+                        <tr><td>Testes</td><td>561 (mais 10 de PostgreSQL, pulados sem o banco)</td><td>205</td></tr>
+                        <tr><td>Cobertura</td><td>98%</td><td>96%</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -463,6 +561,9 @@
                 <li><strong>Tokens custam.</strong> Rodadas longas de revisão gastam muito. Passei a juntar entregas pequenas no mesmo PR e a pedir só correções de conteúdo, sem ajustes cosméticos.</li>
                 <li><strong>Uma pergunta de produto pode mudar a arquitetura.</strong> "O que acontece quando o aluno já viu todas as questões?" virou um ADR novo (rascunhos por LLM com revisão humana), cinco requisitos e três issues de implementação.</li>
                 <li><strong>A revisão independente pega o que o autor não vê.</strong> Com o QA e o tech lead revisando em paralelo, o fluxo achou problemas reais antes do merge: uma CLI que quebrava em todo uso real, um SSRF por redirecionamento e um caminho de URL com <code>..</code>.</li>
+                <li><strong>Um teste verde pode não proteger nada.</strong> A mutação manual provou isso: o tech lead removeu <code>correct_keys</code> do conjunto de campos proibidos, e os 187 testes seguiram passando, porque o teste usava a mesma constante do código. A revisão passou a exigir a prova de que o teste falha quando o código é quebrado.</li>
+                <li><strong>A documentação não pode prometer mais do que foi feito.</strong> Em vez de declarar a fase "concluída", os documentos passaram a dizer "concluída com ressalvas" e a listar o que não foi verificado (o <code>docker build</code> e a integração real).</li>
+                <li><strong>Trabalhar em paralelo pede isolamento.</strong> Cada agente em um git worktree próprio evita que eles se atropelem, e os conflitos que sobram se resolvem na junção, conferindo o merge linha a linha.</li>
             </ol>
         </section>
 
@@ -475,11 +576,11 @@
                         <tr><th>Etapa</th><th>O que entra</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Fechar a Fase 1</strong></td><td>A revisão factual do banco de questões e a aprovação formal</td></tr>
-                        <tr><td><strong>Fase 2, <code>mcp-server</code></strong></td><td>As tools MCP sobre o cliente HTTP</td></tr>
-                        <tr><td><strong>Fase 3, <code>agent-api</code></strong></td><td>O agente LangGraph, com memória curta (Redis) e longa (Mem0), as guardas de ação em código e a observabilidade com o Langfuse</td></tr>
-                        <tr><td><strong>Fase 4</strong></td><td>A avaliação ponta a ponta, com BDD</td></tr>
-                        <tr><td><strong>Depois</strong></td><td>O frontend e o Terraform da nuvem</td></tr>
+                        <tr><td><strong>Fechar as Fases 1 e 2</strong></td><td>A revisão factual do banco de questões, a minha aprovação do ADR-0017 e as aprovações formais de fechamento</td></tr>
+                        <tr><td><strong>Fase 3, <code>agent-api</code></strong></td><td>O agente LangGraph, com memória curta (Redis) e longa (Mem0), as guardas de ação em código, a regra do reporte no system prompt, o tratamento do <code>ok: false</code> das tools e a observabilidade com o Langfuse</td></tr>
+                        <tr><td><strong>Fase 4</strong></td><td>A avaliação ponta a ponta, com BDD, incluindo o cenário de reporte</td></tr>
+                        <tr><td><strong>Fase 6</strong></td><td>O Compose, o <code>docker build</code> e o <code>docker run</code>, e a integração real entre os serviços</td></tr>
+                        <tr><td><strong>Também planejados</strong></td><td>O frontend e o Terraform da nuvem</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -508,7 +609,22 @@
                 <div class="info-card">
                     <span class="tag tag-core">Agentes</span>
                     <h4>Governança no trabalho com IA</h4>
-                    <p>Papéis definidos, revisão independente e a decisão final humana.</p>
+                    <p>Papéis definidos, revisão independente com execução, trabalho em paralelo isolado e a decisão final humana.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Defesa</span>
+                    <h4>Defesa em profundidade em sistemas com LLM</h4>
+                    <p>O gabarito é protegido na origem e de novo na fronteira, com testes que quebram se qualquer uma das camadas falhar.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Testes</span>
+                    <h4>Testes que testam de verdade</h4>
+                    <p>A mutação manual provou que um teste verde pode não proteger nada, e a revisão exige a prova de que o teste falha quando o código é quebrado.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-core">Honestidade</span>
+                    <h4>Transparência sobre o estado</h4>
+                    <p>A documentação diz "concluída com ressalvas" e lista o que não foi verificado, em vez de declarar vitória.</p>
                 </div>
             </div>
         </section>
