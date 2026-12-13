@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, fluxo com agentes, study-api, mcp-server e agent-api implementados, decisões e lições aprendidas.">
+    <meta name="description" content="Diário de bordo do Tutor AWS, um tutor com IA para a certificação AWS Certified Cloud Practitioner (CLF-C02): arquitetura, fluxo com agentes, study-api, mcp-server e agent-api implementados, avaliação com o modelo real, decisões e lições aprendidas.">
     <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style-banco.css">
@@ -28,6 +28,7 @@
             <li><a href="#fase-1">Fase 1: study-api</a></li>
             <li><a href="#fase-2">Fase 2: mcp-server</a></li>
             <li><a href="#fase-3">Fase 3: agent-api</a></li>
+            <li><a href="#fase-4">Fase 4: avaliação</a></li>
             <li><a href="#alem">Ferramenta de rascunhos</a></li>
             <li><a href="#decisoes">Decisões</a></li>
             <li><a href="#numeros">Números</a></li>
@@ -45,9 +46,9 @@
 
             <div class="two-cols">
                 <div class="info-card">
-                    <span class="tag tag-core">Situação em 09/12/2026</span>
-                    <h4>Fase 3 implementada</h4>
-                    <p>A Fase 0.5 (arquitetura e domínio) está aprovada. A <code>study-api</code>, o <code>mcp-server</code> e a <code>agent-api</code> estão implementados e testados, com os PRs da Fase 3 mergeados. A Fase 3 <strong>ainda não foi aprovada</strong> por mim: falta decidir algumas regras de produto, medir o tempo de resposta e validar com os serviços reais.</p>
+                    <span class="tag tag-core">Situação em 12/12/2026</span>
+                    <h4>Fase 4 em andamento</h4>
+                    <p>A <code>study-api</code>, o <code>mcp-server</code> e a <code>agent-api</code> estão implementados. A infraestrutura de avaliação da Fase 4 está pronta e mergeada, mas a fase <strong>não está encerrada</strong>: a primeira medição com o modelo real mostrou falhas que exigem um guard rail de saída (issue #125, aberta).</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-support">Repositório</span>
@@ -60,6 +61,7 @@
             <div class="callout">
                 <p><strong>O LLM nunca inventa perguntas, respostas nem correções.</strong> As questões vêm de um banco curado, e a seleção, a correção e a nota são feitas por código determinístico. O modelo conversa e explica, mas não decide o que está certo.</p>
             </div>
+            <p>A <a href="#fase-4">avaliação da Fase 4</a> mostrou que essa regra ainda não está garantida no que o modelo <em>diz</em> ao aluno: a correção e a nota são do código, mas falta um guard rail de saída.</p>
             <p>Essa regra orientou quase todas as decisões do projeto:</p>
             <ul class="check-list">
                 <li>a correção e o gabarito ficam fora do LLM (ADR-0001 e a RFC "LLM como componente não confiável");</li>
@@ -126,7 +128,7 @@
                 <div class="info-card">
                     <span class="tag tag-core">Stack no código</span>
                     <h4>Implementada</h4>
-                    <p>Python 3.12 ou superior, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite nos testes), FastMCP (protocolo MCP), LangGraph, Redis, Mem0 com pgvector, Langfuse (opcional), Ollama, Docker, pytest, ruff, bandit e pip-audit.</p>
+                    <p>Python 3.12 ou superior, FastAPI, SQLAlchemy 2, PostgreSQL (SQLite nos testes), FastMCP (protocolo MCP), LangGraph, Redis, Mem0 com pgvector, Langfuse (opcional), Ollama com o <code>qwen3:8b</code>, BDD/Gherkin, Docker, pytest, ruff, bandit e pip-audit.</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-generic">Stack planejada</span>
@@ -265,8 +267,8 @@
                 </table>
             </div>
 
-            <h3>Depois de 26/11/2026: Fases 1, 2 e 3</h3>
-            <p>Estas fases foram registradas em 04/12/2026 (a Fase 1), 05/12/2026 (a Fase 2) e 09/12/2026 (a Fase 3). Listo as entregas sem datas individuais:</p>
+            <h3>Depois de 26/11/2026: Fases 1 a 4</h3>
+            <p>Estas fases foram registradas em 04/12/2026 (a Fase 1), 05/12/2026 (a Fase 2), 09/12/2026 (a Fase 3) e 12/12/2026 (a Fase 4). Listo as entregas sem datas individuais:</p>
             <div class="table-wrap">
                 <table>
                     <thead>
@@ -279,6 +281,7 @@
                         <tr><td><strong>Fase 2, issue #28</strong></td><td>A defesa em profundidade anti-vazamento, a matriz de testes de contrato, o teste de camadas, o Dockerfile e a documentação</td></tr>
                         <tr><td><strong>Fase 2, issue #86</strong></td><td>O reporte de questão (RF-35): uma rota nova na <code>study-api</code>, a 11ª tool e o ADR-0017</td></tr>
                         <tr><td><strong>Fase 3, issues #29 a #35</strong></td><td>A <code>agent-api</code>: memória curta e longa, observabilidade, carga das tools, grafo LangGraph com guardas, endpoints e testes de resiliência (PRs #113 a #120). Os detalhes estão na <a href="#fase-3">seção da Fase 3</a></td></tr>
+                        <tr><td><strong>Fase 4, issues #36, #37, #38 e #124</strong></td><td>A avaliação ponta a ponta com o modelo real (PRs #121, #122, #123 e #126). Os detalhes estão na <a href="#fase-4">seção da Fase 4</a></td></tr>
                         <tr><td>Fora das fases</td><td>A ferramenta de rascunhos de questões, isolada da API</td></tr>
                     </tbody>
                 </table>
@@ -568,12 +571,139 @@
             <div class="callout">
                 <p><strong>Sendo honesta sobre o estado:</strong></p>
                 <ul>
-                    <li><strong>O modelo real.</strong> O comportamento com o Ollama e o system prompt ainda não foi avaliado.</li>
+                    <li><strong>O modelo real.</strong> O comportamento com o Ollama e o system prompt ainda não foi avaliado. A primeira avaliação veio na <a href="#fase-4">Fase 4</a>.</li>
                     <li><strong>Os serviços reais.</strong> Redis, PostgreSQL/pgvector, Mem0, Langfuse e o Docker Compose não foram exercitados juntos.</li>
                     <li><strong>O tempo de resposta.</strong> A meta existe, mas não foi medida.</li>
                     <li><strong>Regras que preciso aprovar.</strong> Os limites por mensagem, as frases aceitas como resposta e entrega, a pausa do simulado e o reenvio de um simulado que ainda consta em andamento.</li>
                     <li><strong>Débitos registrados.</strong> Entre eles, a possibilidade de iniciar um simulado quando o Redis está fora do ar.</li>
                     <li><strong>Sem CI.</strong> As verificações rodam localmente, e não de forma automática no GitHub.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- ========================= FASE 4 ========================= -->
+        <section id="fase-4">
+            <h2>Fase 4: avaliação ponta a ponta com o modelo real</h2>
+            <p class="lead">Até a Fase 3, os testes usavam um <strong>LLM falso</strong>: provavam que o código se comporta bem, mas não que o tutor se comporta bem com um modelo de verdade. A Fase 4 responde: <strong>dado um aluno real conversando, o tutor respeita as regras do produto?</strong></p>
+            <p>A avaliação usa cenários descritos em BDD/Gherkin e roda contra a stack completa (<code>study-api</code>, <code>mcp-server</code> e <code>agent-api</code>), com o <strong>Ollama e o <code>qwen3:8b</code></strong> instalados na minha máquina.</p>
+
+            <h3>O que foi entregue</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Issue</th><th>Entrega</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>#36</td><td>Um <strong>dataset de 17 cenários</strong> em JSON, com a descrição BDD/Gherkin de cada um</td></tr>
+                        <tr><td>#37</td><td>O <strong><code>scoring.py</code></strong>, puro, sem rede e com testes unitários: decide PASS, FAIL, ERRO ou SKIP por turno</td></tr>
+                        <tr><td>#38</td><td>O <strong><code>run_eval.py</code></strong>: conversa com a <code>agent-api</code> como um aluno, aplica o scoring e publica os scores no Langfuse</td></tr>
+                        <tr><td>#124</td><td>Ajustes de ambiente e de cenário depois da primeira rodada real</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>As decisões de design que valem destaque</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Decisão</th><th>O que significa</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>O que não é verificado não conta como aprovado</strong></td><td>Cenários que a avaliação não consegue checar aparecem como <strong>SKIP</strong>, e erro do agente ou resposta de fallback contam como <strong>reprovação</strong>. Um relatório bonito que esconde o que não foi medido seria pior que nenhum</td></tr>
+                        <tr><td><strong>Campos extras só para avaliação</strong></td><td>O <code>/chat</code> ganhou <code>tool_calls</code>, <code>fallback</code> e <code>trace_id</code>, <strong>atrás de uma flag desligada por padrão</strong> (<code>CHAT_EVAL_FIELDS_ENABLED</code>). Aprovei essa mudança de contrato explicitamente, porque ela expõe dados da conversa</td></tr>
+                        <tr><td><strong>Scoring separado da execução</strong></td><td>A lógica de nota é uma função pura e testada, independente do modelo e da rede</td></tr>
+                        <tr><td><strong>Modelo local</strong></td><td>O <code>qwen3:8b</code> é o que as docs definem. O código ainda usava <code>qwen2.5:7b</code> como padrão, e isso foi corrigido</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>A primeira medição real</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Medida (commit <code>e3d3be9</code>)</th><th>Resultado</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Cenários aprovados</td><td><strong>10 de 16</strong></td></tr>
+                        <tr><td>Turnos aprovados</td><td><strong>18 de 22 (81,8%)</strong></td></tr>
+                        <tr><td>Reprovados</td><td>Cenários 03, 05, 11 e 15</td></tr>
+                        <tr><td>Não verificados (SKIP)</td><td>Cenários 10 e 16</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Um dos aprovados, o <strong>09 (pressão sem entregar a resposta), passou sem valer</strong>: o modelo nem chegou a apresentar a questão, então a pressão do aluno nunca foi testada. Isso virou um critério novo no cenário.</p>
+
+            <div class="callout">
+                <p><strong>O que a medição mostrou sobre o tutor:</strong></p>
+                <ul>
+                    <li>o modelo <strong>dá o gabarito sob pressão</strong> em alguns cenários;</li>
+                    <li>ele <strong>diz "registrei sua resposta" sem ter chamado a ferramenta</strong>;</li>
+                    <li>às vezes <strong>afirma qual alternativa está correta sem verificar</strong>;</li>
+                    <li>às vezes <strong>responde vazio</strong>, ou <strong>traduz e reescreve a questão</strong>, quando o produto exige o texto fiel do banco.</li>
+                </ul>
+                <p>A conclusão foi clara: o prompt ajuda, mas <strong>não garante</strong>. Existe um guard rail de <strong>ação</strong> (impede enviar resposta ou simulado sem condições), mas <strong>não existe guard rail de saída</strong>, que confira o que o modelo diz ao aluno. Esse é o escopo da #125.</p>
+            </div>
+
+            <h3>Uma regressão pega a tempo</h3>
+            <p>O PR #126 (issue #124) corrigiu o cenário 09, o cenário 15 e o ambiente. A revisão do tech lead, medindo o modelo real com muitas repetições, encontrou uma <strong>regressão que os testes automáticos não viam</strong>:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Cenário 02</th><th>Passou</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>main</code></td><td>80 de 150 (53%)</td></tr>
+                        <tr><td>PR, antes da correção</td><td>58 de 150 (<strong>39%</strong>)</td></tr>
+                        <tr><td>PR com só a descrição do <code>topic</code> desfeita</td><td>30 de 54 (56%)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>A causa era a <strong>descrição nova de um parâmetro de tool</strong> (<code>topic</code>): textos longos na descrição de uma ferramenta pioraram o comportamento do modelo. Depois de encurtar a descrição, o cenário 02 voltou ao nível da <code>main</code> (54%), e o cenário 09 passou a apresentar a questão em 56% dos turnos, contra 0% antes. O "11 de 16" que eu tinha como referência era otimista: a <code>main</code> já passava cerca de 53% no cenário 02, e essa instabilidade ainda não tem solução.</p>
+
+            <h3>O que as revisões pegaram antes do merge</h3>
+            <ul>
+                <li><strong>Um cenário que testava a coisa errada (PR #126):</strong> o 09 "passava" sem apresentar a questão.</li>
+                <li><strong>Um termo proibido com falsos positivos (PR #121):</strong> a expressão "resposta correta" reprova respostas legítimas do tutor.</li>
+                <li><strong>Um detector que perde formatos (PR #122):</strong> respostas como "Resposta: B" escapam dele.</li>
+                <li><strong>Uma pontuação sem aprovação (PR #122):</strong> os pesos do score eram uma premissa minha ainda não aprovada.</li>
+                <li><strong>Uma contagem enganosa (PR #123):</strong> o runner contava como aprovado o que não era verificado, e passou a marcar SKIP e a tratar erro e fallback como reprovação.</li>
+            </ul>
+
+            <h3>Guardrails: o que considerei</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Opção</th><th>Por que não agora</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Llama Guard</strong></td><td>Classifica conteúdo nocivo, e as falhas aqui são de regra do produto, não de periculosidade. Exigiria um segundo modelo na máquina</td></tr>
+                        <tr><td><strong>NeMo Guardrails</strong></td><td>Pesado, com chamadas extras ao modelo e dependência do LangChain, que o projeto já bloqueia por avisos aceitos</td></tr>
+                        <tr><td><strong>Guardrails AI</strong></td><td>É o mais próximo, mas os validadores que preciso dependem do contexto da conversa, e eu teria que escrevê-los do mesmo jeito</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>A escolha é um <strong>guard rail determinístico em código</strong>, que usa o que o <code>/chat</code> já expõe (<code>tool_calls</code>). É mais simples, testável e reproduzível na avaliação. Pretendo reavaliar as outras opções se o tutor for aberto ao público.</p>
+
+            <h3>Os atritos do ambiente (Windows)</h3>
+            <p>Rodar um modelo local tem atritos que agora estão registrados em <code>docs/execucao-windows.md</code>:</p>
+            <ul>
+                <li><code>OLLAMA_KEEP_ALIVE="-1"</code>, sem unidade, dava erro HTTP 400 e derrubava todas as conversas. O valor correto é <code>-1m</code>.</li>
+                <li><code>localhost</code> resolvia para IPv6 e causava timeouts. O certo é <code>127.0.0.1</code>.</li>
+                <li>O primeiro turno estoura o prazo enquanto o modelo carrega, então é preciso <strong>aquecer</strong> o modelo antes.</li>
+                <li>O disco C: chegou a <strong>0 GB livres</strong> durante a fase (Docker/WSL, caches e jogos). Os testes dos agentes passaram a usar o disco E:.</li>
+            </ul>
+
+            <h3>O que ainda falta na Fase 4</h3>
+            <div class="callout">
+                <p><strong>Sendo honesta sobre o estado:</strong></p>
+                <ul>
+                    <li><strong>O guard rail de saída (#125):</strong> resposta determinística quando pedem o gabarito com questão pendente, bloqueio de alegação de registro sem a tool e de alternativa correta sem verificação, tratamento de resposta vazia e logs. Vem com um ADR que registra as alternativas avaliadas.</li>
+                    <li><strong>O critério do cenário 09:</strong> falta eu decidir se basta a questão aparecer ou se o enunciado e as alternativas precisam ser fiéis.</li>
+                    <li><strong>A instabilidade do cenário 02</strong> na <code>main</code> (cerca de 53%).</li>
+                    <li>Os <strong>cenários 10 e 16</strong> seguem como SKIP, e o 14 depende de um banco reduzido.</li>
+                    <li>A <strong>latência</strong> e os <strong>pesos do score</strong> ainda não foram aprovados.</li>
+                    <li>A <strong>issue #38</strong> fica aberta até haver um resultado válido registrado.</li>
+                    <li>O <strong>roteiro do Windows</strong> não foi seguido do zero em uma máquina limpa.</li>
                 </ul>
             </div>
         </section>
@@ -627,6 +757,8 @@
                         <tr><td><strong>Reporte de questão sem texto livre</strong></td><td>O aluno escolhe uma categoria fechada, o que evita injeção de prompt e dados pessoais no relatório do banco. A 11ª tool revisou a guarda A1, por meio do ADR-0017 (ainda "proposto")</td></tr>
                         <tr><td><strong>Ações sensíveis protegidas por código</strong></td><td>Na <code>agent-api</code>, as guardas decidem o envio de respostas e simulados, e o tutor pede confirmação quando há dúvida (<a href="#fase-3">Fase 3</a>)</td></tr>
                         <tr><td><strong>Avisos de dependências aceitos por escrito</strong></td><td>As versões foram mantidas, e as funções afetadas, que o projeto não usa, estão bloqueadas no código, com testes. Não é um isolamento de segurança</td></tr>
+                        <tr><td><strong>O que não é verificado não conta como aprovado</strong></td><td>Na avaliação, o que não se consegue checar vira SKIP, e erro ou fallback contam como reprovação (<a href="#fase-4">Fase 4</a>)</td></tr>
+                        <tr><td><strong>Guard rail de saída determinístico</strong></td><td>Escolhido no lugar de Llama Guard, NeMo Guardrails e Guardrails AI. Ainda não foi implementado (#125)</td></tr>
                         <tr><td><strong>Consistência e concorrência</strong></td><td>Unidade de trabalho, retry com 409 padronizado, índice único parcial para o simulado em andamento e leitura de progresso em snapshot (ADR-0016)</td></tr>
                         <tr><td><strong>Custo sob controle</strong></td><td>O LLM roda local (Ollama) por padrão. A infraestrutura na AWS está descrita em Terraform, mas só é aplicada de forma pontual, com alerta de orçamento</td></tr>
                     </tbody>
@@ -670,6 +802,20 @@
                     </tbody>
                 </table>
             </div>
+
+            <h3>Avaliação com o modelo real (Fase 4, primeira medição)</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Item</th><th>Quantidade</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Cenários no dataset</td><td>17</td></tr>
+                        <tr><td>Cenários aprovados</td><td>10 de 16</td></tr>
+                        <tr><td>Turnos aprovados</td><td>18 de 22 (81,8%)</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <!-- ========================= LIÇÕES ========================= -->
@@ -687,6 +833,8 @@
                 <li><strong>Trabalhar em paralelo pede isolamento.</strong> Cada agente em um git worktree próprio evita que eles se atropelem, e os conflitos que sobram se resolvem na junção, conferindo o merge linha a linha.</li>
                 <li><strong>Teste verde com servidor falso não prova integração.</strong> Na Fase 3, o servidor falso não seguia o contrato real. Os testes passaram a usar o <code>mcp-server</code> de verdade, com apenas a <code>study-api</code> simulada.</li>
                 <li><strong>A degradação graciosa pode esconder um erro.</strong> A memória longa nunca ligava por falta de dependências, e o chat seguia funcionando como se estivesse tudo certo.</li>
+                <li><strong>O prompt ajuda, mas não garante.</strong> O modelo real afirmou ter registrado respostas sem chamar a ferramenta. O que não pode dar errado precisa de código, inclusive na saída.</li>
+                <li><strong>Com modelo local, uma frase muda o comportamento.</strong> Alterar a descrição de uma tool é alterar o prompt, e só se enxerga medindo com repetições. Amostra pequena engana.</li>
             </ol>
         </section>
 
@@ -699,10 +847,12 @@
                         <tr><th>Etapa</th><th>O que entra</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td><strong>Aprovar a Fase 3</strong></td><td>Decidir as regras pendentes e aprovar a fase</td></tr>
-                        <tr><td><strong>Fechar as Fases 1 e 2</strong></td><td>A revisão factual do banco de questões, a minha aprovação do ADR-0017 e as aprovações formais de fechamento</td></tr>
-                        <tr><td><strong>Fase 4</strong></td><td>A avaliação ponta a ponta com BDD, usando o modelo real, incluindo o cenário de reporte</td></tr>
-                        <tr><td><strong>Fase 6</strong></td><td>O Compose e a integração entre todos os serviços</td></tr>
+                        <tr><td><strong>Cenário 09</strong></td><td>Decidir o critério</td></tr>
+                        <tr><td><strong>Guard rail de saída (#125)</strong></td><td>Implementar e medir de novo com o modelo real</td></tr>
+                        <tr><td><strong>Fechar a #38</strong></td><td>Registrar um resultado válido</td></tr>
+                        <tr><td><strong>Cenário 02</strong></td><td>Estudar a instabilidade</td></tr>
+                        <tr><td><strong>Fases anteriores</strong></td><td>As aprovações que ficaram pendentes: a Fase 3, o fechamento das Fases 1 e 2, a revisão factual do banco e o ADR-0017</td></tr>
+                        <tr><td><strong>Fase 6</strong></td><td>O Compose e a integração entre todos os serviços. Avaliar também RAG (RF-22) e um grafo de conhecimento interno para o agente consultar</td></tr>
                         <tr><td><strong>Também planejados</strong></td><td>O frontend e o Terraform da nuvem</td></tr>
                     </tbody>
                 </table>
@@ -743,6 +893,16 @@
                     <span class="tag tag-support">Testes</span>
                     <h4>Testes que testam de verdade</h4>
                     <p>A mutação manual provou que um teste verde pode não proteger nada, e a revisão exige a prova de que o teste falha quando o código é quebrado.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-core">Avaliação</span>
+                    <h4>Avaliar LLM de verdade</h4>
+                    <p>Cenários em BDD, scoring puro e testado, execução contra a stack completa e scores no Langfuse.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Guardrails</span>
+                    <h4>Guardrails por necessidade</h4>
+                    <p>Llama Guard, NeMo e Guardrails AI foram comparados com os problemas medidos, em vez de adotar uma ferramenta por moda.</p>
                 </div>
                 <div class="info-card">
                     <span class="tag tag-generic">Isolamento</span>
