@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Modelo preditivo de disponibilidade de entregadores em dia de jogo de futebol: um projeto de estudo com dados 100% sintéticos, pipeline reprodutível, comparação honesta com baselines e documentação dos limites.">
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style-banco.css">
+    <link rel="stylesheet" href="style-ddd.css">
+    <title>Modelo Preditivo de Entregadores</title>
+</head>
+<body>
+    <a class="back-link" href="index.html">&larr; Voltar aos projetos</a>
+
+    <header>
+        <h1>Modelo Preditivo de Entregadores</h1>
+        <p>Ciência de Dados · Disponibilidade de entregadores em dia de jogo</p>
+        <span>Em planejamento</span>
+    </header>
+
+    <main>
+        <ul class="toc">
+            <li><a href="#projeto">O projeto</a></li>
+            <li><a href="#ideia">A ideia</a></li>
+            <li><a href="#fator">O fator de propensão</a></li>
+            <li><a href="#arquitetura">Arquitetura planejada</a></li>
+            <li><a href="#dados">Os dados sintéticos</a></li>
+            <li><a href="#avaliacao">Como o modelo será avaliado</a></li>
+            <li><a href="#decisoes">Decisões (ADRs)</a></li>
+            <li><a href="#limites">Limites e ética</a></li>
+            <li><a href="#roadmap">Roadmap</a></li>
+            <li><a href="#demonstra">O que demonstra</a></li>
+        </ul>
+
+        <!-- ========================= O PROJETO ========================= -->
+        <section id="projeto">
+            <h2>O projeto</h2>
+            <p class="lead">Em dia de jogo de futebol, parte dos entregadores deixa de aceitar corridas para assistir à partida do seu time. Este projeto estima, para um entregador e uma hora, a <strong>probabilidade de aceitar uma corrida</strong> e transforma isso em um <strong>fator de propensão</strong>, que um despacho fictício poderia usar para priorizar quem tem maior chance de aceitar.</p>
+
+            <div class="two-cols">
+                <div class="info-card">
+                    <span class="tag tag-core">Situação em 15/12/2026</span>
+                    <h4>Planejamento concluído</h4>
+                    <p>O repositório tem, por enquanto, só a documentação: visão, requisitos, arquitetura, dados, decisões e plano de ação. <strong>Ainda não existe código</strong>: nem pipeline, nem testes, nem resultados. Tudo o que esta página descreve como "será" é plano.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Repositório</span>
+                    <h4>modelo-preditivo-entregadores</h4>
+                    <p>A documentação está em <a href="https://github.com/suzanacavalcante/modelo-preditivo-entregadores" target="_blank" rel="noopener">github.com/suzanacavalcante/modelo-preditivo-entregadores</a>.</p>
+                </div>
+            </div>
+
+            <p>É um <strong>projeto de estudo</strong>, em pequena escala, feito durante a minha pós-graduação em Arquitetura de Software, com ênfase em qualidade, testes e documentação. Todos os dados são <strong>100% sintéticos</strong>.</p>
+        </section>
+
+        <!-- ========================= A IDEIA ========================= -->
+        <section id="ideia">
+            <h2>A ideia</h2>
+            <p>A ideia nasceu de uma entrevista que vi do CEO do iFood, Diego Barreto. No relato, o app pergunta ao entregador para qual time ele torce. No dia e no horário do jogo desse time, se o entregador ainda não encerrou o expediente, o app reduz a propensão de enviar corridas a ele. Ao fim do jogo, o envio volta ao normal.</p>
+
+            <div class="callout">
+                <p><strong>O que este projeto não é:</strong> ele <strong>não tem afiliação</strong> com o iFood nem com nenhuma outra empresa, <strong>não usa dados reais</strong> e <strong>não verifica nem valida o que qualquer empresa faça de fato</strong>. O relato é só a motivação. A descrição acima é como eu entendi a ideia, e não uma afirmação sobre o funcionamento real de nenhum aplicativo.</p>
+            </div>
+
+            <h3>O problema, no mundo do estudo</h3>
+            <p>Nos dias de jogo, a oferta de entregadores cai justamente quando a demanda é alta. O resultado são corridas recusadas, atrasos e custo de redespacho. Hoje, o despacho não conhece o time do entregador. Uma alternativa simples seria uma regra fixa, reduzir X% durante qualquer jogo do time, e essa regra é um dos comparadores do projeto.</p>
+        </section>
+
+        <!-- ========================= FATOR ========================= -->
+        <section id="fator">
+            <h2>O fator de propensão</h2>
+            <p>O fator é um número entre <strong>0,3 e 1</strong>, calculado como a razão entre duas previsões do <strong>mesmo modelo</strong> para a mesma linha:</p>
+            <div class="code-container">
+                <pre><code>fator = min(1, p_com_jogo / p_sem_jogo)    # com piso de 0,3</code></pre>
+            </div>
+            <ul>
+                <li><code>p_com_jogo</code> é a previsão normal. <code>p_sem_jogo</code> é a previsão <strong>contrafactual</strong>, com as features de jogo neutralizadas. O efeito de demanda, chuva e perfil se cancela na razão, e sobra o efeito do jogo (ADR 0005 e ADR 0013).</li>
+                <li>O fator só <strong>prioriza</strong>. O piso de 0,3 evita zerar a chance de qualquer entregador.</li>
+                <li><strong>Neutralidade por regra, antes do modelo:</strong> sem time, fora do turno, sem jogo na hora ou com o expediente encerrado, o fator é 1,0 e o motivo é registrado, sem chamar o modelo.</li>
+                <li><strong>Em corrida:</strong> o fator é calculado normalmente, e a saída traz o indicador <code>em_corrida</code>.</li>
+            </ul>
+        </section>
+
+        <!-- ========================= ARQUITETURA ========================= -->
+        <section id="arquitetura">
+            <h2>Arquitetura planejada</h2>
+            <p>Um monólito modular, em forma de biblioteca Python (<code>src/propensao</code>), com um núcleo funcional sem I/O e <strong>cinco scripts numerados e finos</strong> (ADR 0009). O modelo é o <code>HistGradientBoostingClassifier</code>, do scikit-learn, com o alvo <code>aceitou</code> (ADR 0007 e ADR 0002).</p>
+
+            <div class="diagram">
+                <svg viewBox="0 0 760 170" role="img" aria-label="Pipeline de cinco etapas: gerar dados, features, treinar, avaliar e fator de propensão, com a configuração alimentando a primeira etapa">
+                    <defs>
+                        <marker id="arEntregadores" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+                        </marker>
+                    </defs>
+                    <g fill="none" stroke="currentColor" stroke-width="1.5">
+                        <rect x="8" y="55" width="130" height="56" rx="8"/>
+                        <rect x="164" y="55" width="130" height="56" rx="8"/>
+                        <rect x="320" y="55" width="130" height="56" rx="8"/>
+                        <rect x="476" y="55" width="130" height="56" rx="8"/>
+                        <rect x="632" y="55" width="120" height="56" rx="8"/>
+                    </g>
+                    <g fill="currentColor" font-size="11" text-anchor="middle">
+                        <text x="73" y="79" font-weight="700">01_gerar_dados</text>
+                        <text x="73" y="95" class="muted">dados sintéticos</text>
+                        <text x="229" y="79" font-weight="700">02_features</text>
+                        <text x="229" y="95" class="muted">split e features</text>
+                        <text x="385" y="79" font-weight="700">03_treinar</text>
+                        <text x="385" y="95" class="muted">modelo</text>
+                        <text x="541" y="79" font-weight="700">04_avaliar</text>
+                        <text x="541" y="95" class="muted">métricas e checagens</text>
+                        <text x="692" y="79" font-weight="700">05_fator</text>
+                        <text x="692" y="95" class="muted">propensão</text>
+                    </g>
+                    <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arEntregadores)">
+                        <path d="M138,83 L162,83"/>
+                        <path d="M294,83 L318,83"/>
+                        <path d="M450,83 L474,83"/>
+                        <path d="M606,83 L630,83"/>
+                    </g>
+                    <text x="380" y="30" fill="currentColor" font-size="12" text-anchor="middle" class="muted">config/*.toml alimenta os scripts, que chamam a biblioteca src/propensao</text>
+                    <text x="380" y="145" fill="currentColor" font-size="12" text-anchor="middle" class="muted">Os scripts não têm regra de negócio: carregam a configuração e chamam a biblioteca.</text>
+                </svg>
+                <figcaption>O pipeline planejado. O diagrama é uma versão simplificada, minha, do que está no README do repositório</figcaption>
+            </div>
+
+            <div class="two-cols">
+                <div class="info-card">
+                    <span class="tag tag-core">Stack planejada</span>
+                    <h4>Python e scikit-learn</h4>
+                    <p>Python 3.12 ou superior, pandas, numpy, scikit-learn (gradient boosting) e matplotlib. Qualidade com pytest, ruff, mypy e import-linter.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Qualidade</span>
+                    <h4>Um comando único</h4>
+                    <p>O <code>python tools/ci_local.py</code> roda as verificações, e o mesmo comando roda na CI (GitHub Actions, um único job em Ubuntu).</p>
+                </div>
+            </div>
+
+            <h3>A estrutura da biblioteca</h3>
+            <ul>
+                <li>Subpacotes por contexto (entregadores, jogos, observações, modelagem e fator).</li>
+                <li>Um <code>nucleo</code> (tempo, aleatoriedade, erros e o esquema, que é o contrato de dados) e uma <code>infra</code> (I/O).</li>
+                <li>A regra de dependência é: scripts, depois pipeline, depois domínio, depois núcleo. O domínio nunca importa a <code>infra</code>.</li>
+                <li>O anti-vazamento real é <strong>por dado</strong>: uma whitelist de features no esquema, que exclui as colunas latentes e o <code>online</code> do mesmo instante.</li>
+            </ul>
+        </section>
+
+        <!-- ========================= DADOS ========================= -->
+        <section id="dados">
+            <h2>Os dados sintéticos</h2>
+            <p>Os dados são gerados por um simulador, com a <strong>mesma semente e o mesmo ambiente gerando CSVs com hash idêntico</strong>. O volume planejado é de 300 entregadores, de 150 a 180 dias e de 250 a 350 jogos, o que dá cerca de 1,1 a 1,3 milhão de linhas de observação.</p>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Tabela</th><th>O que tem</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Observação</strong> (entregador x hora)</td><td>Se estava online (0 ou 1) e se aceitou corrida (0 ou 1)</td></tr>
+                        <tr><td><strong>Perfil do entregador</strong></td><td>Time, fanatismo (0 a 1), turno (almoço, jantar, noite ou integral) e taxa de aceite base</td></tr>
+                        <tr><td><strong>Jogo</strong></td><td>Data e hora de início, mandante, visitante, campeonato (Brasileirão, Copa do Brasil ou Libertadores), importância (0 a 1) e duração</td></tr>
+                        <tr><td><strong>Contexto por hora</strong></td><td>Chuva e demanda, com picos de almoço e de jantar</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>O mecanismo escondido no gerador</h3>
+            <ul>
+                <li>A disponibilidade cai durante o jogo do time, na proporção de <strong>fanatismo x importância</strong> (a queda máxima é configurável, e a inicial é 50%).</li>
+                <li>Há uma pequena queda 30 minutos antes do jogo.</li>
+                <li>Depois do jogo, a disponibilidade volta ao normal, com uma leve alta de compensação.</li>
+                <li>Quem já está em corrida não sai, e jogos fora do turno não afetam o entregador.</li>
+                <li>Há ruído e heterogeneidade, para os dados não ficarem triviais.</li>
+            </ul>
+            <p>Os times reais aparecem só como rótulos. Datas e resultados são inventados.</p>
+        </section>
+
+        <!-- ========================= AVALIAÇÃO ========================= -->
+        <section id="avaliacao">
+            <h2>Como o modelo será avaliado</h2>
+            <p>O modelo é comparado com <strong>três comparadores</strong>, e o terceiro isola o ganho que se pode atribuir ao jogo:</p>
+            <div class="card-grid">
+                <div class="info-card">
+                    <span class="tag tag-core">C1</span>
+                    <h4>Taxa média do entregador</h4>
+                    <p>Em janela expansiva, usando só o passado.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">C2</span>
+                    <h4>Regra simples</h4>
+                    <p>Por exemplo, reduzir um percentual fixo durante qualquer jogo do time.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">C3</span>
+                    <h4>O mesmo modelo, sem jogo</h4>
+                    <p>Treinado sem as features de jogo, para medir o ganho atribuível a elas.</p>
+                </div>
+            </div>
+
+            <h3>Os objetivos e as métricas de sucesso</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Objetivo</th><th>Métrica de sucesso</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Dados reprodutíveis</strong></td><td>Mesma semente e ambiente geram CSVs com hash idêntico</td></tr>
+                        <tr><td><strong>O modelo agrega valor atribuível ao jogo</strong></td><td>No teste, em horas de jogo, o AUC do modelo supera o do C3 em pelo menos 0,02 (limite inferior do IC 95% maior que 0), o log loss é menor, e o modelo supera C1 e C2 em AUC. A variação é reportada em 3 a 5 sementes</td></tr>
+                        <tr><td><strong>Direção certa do efeito</strong></td><td>A razão de efeito é menor que 1 para o entregador fanático em jogo de alta importância, e decresce com o fanatismo e a importância</td></tr>
+                        <tr><td><strong>Probabilidades confiáveis</strong></td><td>ECE de no máximo 0,05 em horas de jogo no teste (10 bins por quantil, com IC 95%)</td></tr>
+                        <tr><td><strong>Fator utilizável</strong></td><td>Fator entre 0,3 e 1 em 100% das chamadas de teste, e neutro (1,0) nos casos de neutralidade</td></tr>
+                        <tr><td><strong>Qualidade de engenharia</strong></td><td>Cobertura de pelo menos 80% nos módulos de lógica, decisões em ADR e README executável do zero</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>As métricas usam <strong>bootstrap por dia</strong> (ADR 0006), e os limiares são hipóteses: só mudam por ADR, com justificativa. Reprovar em algumas sementes é um resultado, e não um erro.</p>
+
+            <h3>Contra o vazamento de dados</h3>
+            <ul class="check-list">
+                <li><strong>Split por data:</strong> 60% de treino, 20% de validação e 20% de teste, em ordem cronológica, com no mínimo 30 jogos no teste (ADR 0008).</li>
+                <li><strong>Features só do passado,</strong> com testes de anti-vazamento.</li>
+                <li><strong>Sem early stopping interno,</strong> porque ele separaria uma validação aleatória do treino e violaria a ordem temporal (ADR 0007).</li>
+                <li><strong>Controle negativo:</strong> dados gerados com efeito de jogo igual a zero, para conferir que o pipeline não "descobre" um efeito que não existe.</li>
+            </ul>
+        </section>
+
+        <!-- ========================= DECISÕES ========================= -->
+        <section id="decisoes">
+            <h2>Decisões (ADRs)</h2>
+            <p>São <strong>14 ADRs</strong> registrados antes de existir código. Os principais:</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>ADR</th><th>Decisão</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>0001</td><td><strong>Formato de arquivos:</strong> CSV para as tabelas, JSON para os metadados e joblib para o modelo, que só é carregado depois de conferir o SHA-256 do manifesto</td></tr>
+                        <tr><td>0002</td><td><strong>Alvo do modelo:</strong> um modelo único, com o alvo <code>aceitou</code>. O <code>online</code> do mesmo instante não é feature</td></tr>
+                        <tr><td>0003</td><td><strong>Onde ficam a inspeção, os baselines, o split e o controle negativo</strong> dentro dos cinco scripts</td></tr>
+                        <tr><td>0004</td><td><strong>Versão do Python:</strong> 3.12 ou superior</td></tr>
+                        <tr><td>0005</td><td><strong>Fórmula do fator:</strong> a razão entre a previsão com jogo e a contrafactual, com a neutralidade por regra antes do modelo</td></tr>
+                        <tr><td>0006</td><td><strong>Bootstrap por dia e métricas:</strong> 1.000 reamostras, diferença pareada para o OBJ-02 e ECE com 10 bins por quantil</td></tr>
+                        <tr><td>0007</td><td><strong>Gradient boosting</strong> sem monotonia imposta (o que tornaria a checagem de direção uma tautologia) e sem early stopping interno</td></tr>
+                        <tr><td>0008</td><td><strong>Split por data:</strong> 60%, 20% e 20%, com no mínimo 30 jogos no teste</td></tr>
+                        <tr><td>0009</td><td><strong>Biblioteca e scripts finos</strong>, com regra de dependência verificada pelo import-linter</td></tr>
+                        <tr><td>0010</td><td><strong>Dependências e ambiente:</strong> faixas no <code>pyproject.toml</code> e versões exatas no <code>requirements.txt</code>. O pip-audit é manual</td></tr>
+                        <tr><td>0011</td><td><strong>Lint, tipos e CI:</strong> ruff, mypy, import-linter e um comando local único</td></tr>
+                        <tr><td>0012</td><td><strong>Configuração, sementes e logs</strong></td></tr>
+                        <tr><td>0013</td><td><strong>Previsão contrafactual</strong></td></tr>
+                        <tr><td>0014</td><td><strong>Mecanismo de corrida e calibração do efeito</strong></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Os ADRs 0012, 0013 e 0014 aparecem aqui só pelo título, porque o resumo que fiz a partir do repositório não detalha o conteúdo deles.</p>
+        </section>
+
+        <!-- ========================= LIMITES E ÉTICA ========================= -->
+        <section id="limites">
+            <h2>Limites e ética</h2>
+
+            <h3>A circularidade</h3>
+            <div class="callout">
+                <p><strong>O efeito do jogo é plantado pelo gerador.</strong> Por isso, o modelo só pode recuperar um efeito de força conhecida: o projeto mede se o pipeline <strong>reaprende o efeito embutido</strong>, e não se o efeito existe no mundo. O relatório final deve declarar essa circularidade, com uma seção "o que isso não prova", o comparador C3, o controle negativo e o teto oráculo (o ganho máximo possível, calculado com as probabilidades latentes).</p>
+            </div>
+
+            <h3>Privacidade e uso ético</h3>
+            <ul class="check-list">
+                <li><strong>Nenhum dado pessoal real.</strong> Os dados são rotulados como sintéticos.</li>
+                <li>O fator é só um estudo e <strong>não deve ser usado para penalizar pessoas</strong>. O piso de 0,3 existe por isso.</li>
+                <li>O time do coração é um dado pessoal em um cenário real (LGPD), e o projeto registra isso em uma nota de privacidade.</li>
+                <li>O fator só se aplica a quem não encerrou o expediente.</li>
+            </ul>
+
+            <h3>Os riscos que o plano registra</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Risco</th><th>Mitigação</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Circularidade: o modelo só reaprende o efeito embutido</td><td>Declarar nos docs, com o comparador C3 e o controle negativo</td></tr>
+                        <tr><td>Vazamento de dados</td><td>Split por data, features só do passado e teste de perturbação</td></tr>
+                        <tr><td>Uso discriminatório ou punitivo, com impacto na renda</td><td>Piso do fator, aplicar só a quem não encerrou o expediente e documentar</td></tr>
+                        <tr><td>Gerador pouco realista, com conclusões triviais</td><td>Ruído, heterogeneidade e inspeção na Fase 1</td></tr>
+                        <tr><td>Escopo crescer e comprometer a qualidade</td><td>Ordem de corte definida</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========================= ROADMAP ========================= -->
+        <section id="roadmap">
+            <h2>Roadmap</h2>
+            <p>São <strong>seis fases (F0 a F5)</strong> e <strong>42 issues</strong> (41 no MVP e 1 fora dele), com um esforço estimado de 43,5 dias úteis e um prazo-alvo de 3 meses. Estado atual: o planejamento está concluído, e nenhuma issue foi iniciada.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Fase</th><th>Entrega</th><th>Esforço</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>F0 Alicerce</strong></td><td>Esqueleto instalável, configuração validada, sementes, logs, comando único de qualidade e CI</td><td>4,5 dias</td></tr>
+                        <tr><td><strong>F1 Dados sintéticos</strong></td><td>O gerador, o controle negativo, os validadores, o dicionário, o manifesto e os gráficos de inspeção</td><td>15 dias</td></tr>
+                        <tr><td><strong>F2 Split, features e baselines</strong></td><td>Split por data, features sem vazamento e os comparadores C1 e C2 avaliados no teste</td><td>7,5 dias</td></tr>
+                        <tr><td><strong>F3 Modelo e avaliação</strong></td><td>Modelo e C3, métricas comparativas, calibração, direção do efeito, controle negativo, teto oráculo e multi-semente</td><td>9,5 dias</td></tr>
+                        <tr><td><strong>F4 Fator de propensão</strong></td><td>O fator em lote, as regras de neutralidade, o indicador <code>em_corrida</code> e o script 05</td><td>3 dias</td></tr>
+                        <tr><td><strong>F5 Fechamento</strong></td><td>Execução limpa documentada, relatório final com limites e circularidade, nota de privacidade e ADRs consolidados</td><td>4 dias</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>Fora do MVP fica uma API de consulta, só rastreada no backlog.</p>
+
+            <h3>A ordem de corte, se o prazo apertar</h3>
+            <ol>
+                <li>O motivo do fator (F4-04).</li>
+                <li>A meta de 5 segundos (F4-03).</li>
+                <li>Os segmentos e a multi-semente (F3-08 e F3-09).</li>
+                <li>Simplificar as regras de pré-jogo e de compensação (só por ADR).</li>
+                <li>Reduzir turnos e campeonatos (só por ADR).</li>
+            </ol>
+            <p>O que <strong>não se corta</strong>: o controle negativo (F1-10), a checagem da direção do efeito (F3-05) e a execução limpa documentada (F5-03).</p>
+
+            <h3>A definição de pronto</h3>
+            <p>Uma issue só fecha se os critérios de aceite estão atendidos, os testes passam (com cobertura de pelo menos 80% nos módulos alterados), o comando único passa local e na CI, os testes anti-vazamento passam, a execução é reprodutível, a documentação está atualizada, não há nenhum dado pessoal real e a revisão está feita. <strong>O merge é meu.</strong></p>
+        </section>
+
+        <!-- ========================= DEMONSTRA ========================= -->
+        <section id="demonstra">
+            <h2>O que este projeto demonstra</h2>
+            <div class="card-grid">
+                <div class="info-card">
+                    <span class="tag tag-core">Pipeline</span>
+                    <h4>De ponta a ponta e reprodutível</h4>
+                    <p>Dados sintéticos, features sem vazamento, treino, avaliação e fator, com sementes e hash.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-generic">Avaliação</span>
+                    <h4>Comparação honesta</h4>
+                    <p>Três comparadores, controle negativo, teto oráculo e a declaração da circularidade.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-support">Arquitetura</span>
+                    <h4>Decisões documentadas</h4>
+                    <p>14 ADRs, C4, camadas verificadas por ferramenta e rastreabilidade entre requisito, decisão, issue e teste.</p>
+                </div>
+                <div class="info-card">
+                    <span class="tag tag-core">Ética</span>
+                    <h4>Privacidade e uso responsável</h4>
+                    <p>Dados sintéticos, piso do fator e uma nota sobre o risco de uso punitivo.</p>
+                </div>
+            </div>
+            <p>Esta página será atualizada conforme as fases forem sendo implementadas.</p>
+        </section>
+    </main>
+</body>
+</html>
