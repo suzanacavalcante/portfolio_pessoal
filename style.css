@@ -282,6 +282,12 @@ a {
     transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
 
+/* com 5 selos, o último fica sozinho na linha: centraliza */
+.hero-badges .hero-badge-item:nth-child(5):last-child {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
 .hero-badge-item:hover {
     transform: translateY(-.7rem) scale(1.06);
     box-shadow:
